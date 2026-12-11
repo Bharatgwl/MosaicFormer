@@ -59,6 +59,8 @@ python run_experiments.py --data_path ..\the-verdict.txt --epochs 10
 New CSV results are saved into `RESULT/` by default. Existing old CSV and PNG
 outputs are also kept there so the project root stays clean. Every new result
 filename gets a timestamp, so older runs are not overwritten.
+Training-curve CSV and PNG files are saved automatically next to the main
+result CSV unless you pass `--no_plots`.
 
 For TinyStories:
 
@@ -89,6 +91,8 @@ the token cache directly and start faster with lower system RAM pressure.
 
 For longer Colab runs, checkpoint commands are listed in `RUN_COMMANDS.md`.
 Checkpointing is optional: normal local runs work without checkpoint flags.
+`RUN_COMMANDS.md` also includes a helper command for plotting curves from an
+old copied Colab log after an interrupted run.
 
 For a 4GB GPU start with the default config: `emb_dim=128`, `n_layers=4`,
 `n_heads=4`, `context_length=256`, `chunk_size=64`, and batch size 4.

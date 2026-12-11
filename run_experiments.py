@@ -120,6 +120,7 @@ def save_checkpoint(path, name, model, optimizer, state, args, model_config):
             "train_losses": state.get("train_losses", []),
             "val_losses": state.get("val_losses", []),
             "track_tokens_seen": state.get("track_tokens_seen", []),
+            "track_steps": state.get("track_steps", []),
             "final_val_loss": state.get("final_val_loss"),
             "args": vars(args),
             "saved_at": datetime.now().isoformat(timespec="seconds"),
@@ -200,6 +201,142 @@ def make_checkpoint_callback(name, args, model_config):
     return checkpoint_callback
 
 
+def curve_output_paths(output_csv):
+    return (
+        output_csv.with_name(f"{output_csv.stem}_curves.csv"),
+        output_csv.with_name(f"{output_csv.stem}_curves.png"),
+    )
+
+
+def save_training_curve_png_with_pillow(curve_report, curve_png):
+    from PIL import Image, ImageDraw
+
+    width, height = 1800, 800
+    margin_left, margin_right = 95, 35
+    margin_top, margin_bottom = 90, 150
+    gap = 100
+    panel_width = (width - margin_left - margin_right - gap) // 2
+    panel_height = height - margin_top - margin_bottom
+    colors = ["#2563EB", "#059669", "#DC2626", "#7C3AED", "#EA580C", "#0891B2"]
+
+    image = Image.new("RGB", (width, height), "white")
+    draw = ImageDraw.Draw(image)
+
+    def draw_panel(left, title, y_column):
+        top = margin_top
+        right = left + panel_width
+        bottom = top + panel_height
+        x_min, x_max = curve_report["Step"].min(), curve_report["Step"].max()
+        y_min, y_max = curve_report[y_column].min(), curve_report[y_column].max()
+        y_pad = max((y_max - y_min) * 0.08, 0.01)
+        y_min -= y_pad
+        y_max += y_pad
+
+        draw.text((left, 35), title, fill="#111111")
+        draw.rectangle((left, top, right, bottom), outline="#B8BCC4", width=2)
+        for tick in range(6):
+            y = top + panel_height * tick / 5
+            draw.line((left, y, right, y), fill="#E5E7EB", width=1)
+
+        def px(step):
+            if x_max == x_min:
+                return left + panel_width / 2
+            return left + (step - x_min) / (x_max - x_min) * panel_width
+
+        def py(loss):
+            if y_max == y_min:
+                return top + panel_height / 2
+            return bottom - (loss - y_min) / (y_max - y_min) * panel_height
+
+        for index, (model_name, model_rows) in enumerate(curve_report.groupby("Model")):
+            model_rows = model_rows.sort_values("Step")
+            points = [(px(row["Step"]), py(row[y_column])) for _, row in model_rows.iterrows()]
+            color = colors[index % len(colors)]
+            if len(points) > 1:
+                draw.line(points, fill=color, width=4)
+            for x, y in points:
+                draw.ellipse((x - 5, y - 5, x + 5, y + 5), fill=color)
+
+        draw.text((left + panel_width // 2 - 45, bottom + 40), "Global step", fill="#4B5563")
+        draw.text((left - 70, top + panel_height // 2), "Loss", fill="#4B5563")
+        draw.text((left, bottom + 70), f"y range: {y_min:.2f} to {y_max:.2f}", fill="#4B5563")
+
+    draw_panel(margin_left, "Training Loss", "Train Loss")
+    draw_panel(margin_left + panel_width + gap, "Validation Loss", "Validation Loss")
+
+    legend_y = height - 60
+    legend_x = margin_left
+    for index, (model_name, _) in enumerate(curve_report.groupby("Model")):
+        color = colors[index % len(colors)]
+        draw.rectangle((legend_x, legend_y, legend_x + 22, legend_y + 22), fill=color)
+        draw.text((legend_x + 32, legend_y + 2), model_name, fill="#111111")
+        legend_x += min(420, 120 + len(model_name) * 8)
+
+    image.save(curve_png)
+
+
+def save_training_curves(results, output_csv):
+    rows = []
+    for result in results:
+        steps = result.get("track_steps", [])
+        train_losses = result.get("train_losses", [])
+        val_losses = result.get("val_losses", [])
+        tokens_seen = result.get("track_tokens_seen", [])
+        for index, step in enumerate(steps):
+            rows.append(
+                {
+                    "Model": result["model"],
+                    "Step": step,
+                    "Tokens Seen": tokens_seen[index] if index < len(tokens_seen) else None,
+                    "Train Loss": train_losses[index] if index < len(train_losses) else None,
+                    "Validation Loss": val_losses[index] if index < len(val_losses) else None,
+                }
+            )
+
+    if not rows:
+        print("No training-curve points were recorded.")
+        return
+
+    curve_csv, curve_png = curve_output_paths(output_csv)
+    curve_report = pd.DataFrame(rows)
+    curve_report.to_csv(curve_csv, index=False)
+    print(f"Saved training-curve data: {curve_csv}")
+
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        fig, axes = plt.subplots(1, 2, figsize=(12, 5), dpi=150)
+        for model_name, model_rows in curve_report.groupby("Model"):
+            axes[0].plot(model_rows["Step"], model_rows["Train Loss"], marker="o", linewidth=1.8, label=model_name)
+            axes[1].plot(model_rows["Step"], model_rows["Validation Loss"], marker="o", linewidth=1.8, label=model_name)
+
+        axes[0].set_title("Training Loss")
+        axes[0].set_xlabel("Global Step")
+        axes[0].set_ylabel("Loss")
+        axes[0].grid(True, alpha=0.3)
+
+        axes[1].set_title("Validation Loss")
+        axes[1].set_xlabel("Global Step")
+        axes[1].set_ylabel("Loss")
+        axes[1].grid(True, alpha=0.3)
+
+        handles, labels = axes[1].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="lower center", ncol=max(1, min(3, len(labels))))
+        fig.tight_layout(rect=(0, 0.08, 1, 1))
+        fig.savefig(curve_png, bbox_inches="tight")
+        plt.close(fig)
+        print(f"Saved training-curve plot: {curve_png}")
+    except Exception as error:
+        try:
+            save_training_curve_png_with_pillow(curve_report, curve_png)
+            print(f"Saved training-curve plot: {curve_png}")
+        except Exception as fallback_error:
+            print(f"Could not save training-curve PNG: {error}; fallback also failed: {fallback_error}")
+
+
 def run_one_experiment(name, model, model_config, train_loader, val_loader, device, args):
     print(f"\n{'=' * 18} {name} {'=' * 18}")
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
@@ -251,6 +388,7 @@ def main():
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--resume_checkpoint", default=None)
     parser.add_argument("--override_lr_on_resume", action="store_true")
+    parser.add_argument("--no_plots", action="store_true")
     parser.add_argument("--output_csv", default="mosaicformer_experiment_results.csv")
     parser.add_argument("--config_size", choices=["small", "gpt2"], default="small")
     parser.add_argument("--run_recall", action="store_true")
@@ -362,6 +500,8 @@ def main():
     print("\nFinal comparison")
     print(report.to_string(index=False))
     print(f"\nSaved: {output_csv}")
+    if not args.no_plots:
+        save_training_curves(results, output_csv)
 
     if args.run_recall:
         recall_inputs, recall_targets = make_needle_recall_data(

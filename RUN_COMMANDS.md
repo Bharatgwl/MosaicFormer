@@ -20,6 +20,7 @@ need, and run it from the MosaicFormer project folder.
 - `--resume`: resume each selected model from its latest checkpoint.
 - `--resume_checkpoint`: resume one selected model from one exact checkpoint file.
 - `--override_lr_on_resume`: use the command's new learning rate after resume.
+- `--no_plots`: skip automatic training-curve CSV/PNG output.
 
 If you do not pass `--save_checkpoint` or `--resume`, the run has no checkpoint
 behavior. This is best for small local tests.
@@ -221,8 +222,31 @@ python run_experiments.py --data_path ..\GPT\tinystories_1000.txt --epochs 3 --m
 
 - Results always go to `RESULT/` when you pass a relative CSV filename.
 - Result CSV files get timestamps automatically.
+- Training curve CSV/PNG files are saved automatically unless you pass
+  `--no_plots`.
 - Checkpoints go to `CHECKPOINT/` only when `--save_checkpoint` is used.
 - `--resume` is for automatic latest checkpoint loading.
 - `--resume_checkpoint` is for one exact checkpoint file and one selected model.
 - For fair research, train the baseline and MosaicFormer for the same number of
   total steps.
+
+## Plot Curves From A Saved Colab Log
+
+Use this when Colab was interrupted before the final result table, but you saved
+or copied the output text.
+
+```bash
+!python tools/plot_training_log.py \
+  --log_path colab_output.txt \
+  --output_prefix RESULT/colab_training_curve \
+  --run all
+```
+
+Options:
+
+```text
+--run all   plot every run found in the log
+--run last  plot only the last run in the log
+--run 3     plot only run number 3
+--min_step 100  hide the first very-high-loss point for a cleaner curve
+```

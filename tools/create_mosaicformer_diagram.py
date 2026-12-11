@@ -140,8 +140,8 @@ def create_diagram() -> None:
 
     draw.text((W // 2, 34), "MosaicFormer / MosaicTransformer Block", fill=INK, font=FONT_TITLE, anchor="mm")
     svg.text(W // 2, 52, "MosaicFormer / MosaicTransformer Block", size=46, bold=True)
-    draw.text((W // 2, 92), "Local detail + compressed memory + learned gate", fill=INK, font=FONT_TEXT, anchor="mm")
-    svg.text(W // 2, 104, "Local detail + compressed memory + learned gate", size=24)
+    draw.text((W // 2, 92), "Decoder-only chunks + per-layer compressed memory + learned gate", fill=INK, font=FONT_TEXT, anchor="mm")
+    svg.text(W // 2, 104, "Decoder-only chunks + per-layer compressed memory + learned gate", size=24)
 
     # Bottom input flow.
     rounded_box(draw, svg, (420, 1610, 780, 1690), "Input token IDs", PINK, FONT_MED)
@@ -163,49 +163,49 @@ def create_diagram() -> None:
     draw.text((985, 840), "Repeated\nMosaic\nlayer", fill=INK, font=FONT_MED, anchor="lm", spacing=6)
     svg.text(985, 815, "Repeated\nMosaic\nlayer", size=26, bold=True, anchor="start")
 
-    rounded_box(draw, svg, (385, 1160, 815, 1238), "Local Causal Attention\nnearby exact words", PINK, FONT_TEXT)
-    rounded_box(draw, svg, (385, 1020, 815, 1098), "Add & Norm", YELLOW, FONT_TEXT)
-    rounded_box(draw, svg, (350, 860, 850, 938), "Memory Cross-Attention\nread old summary notes", PURPLE, FONT_TEXT)
-    rounded_box(draw, svg, (385, 720, 815, 798), "Gated Fusion\nmix local + memory", BLUE, FONT_TEXT)
-    rounded_box(draw, svg, (385, 580, 815, 658), "Add & Norm", YELLOW, FONT_TEXT)
-    rounded_box(draw, svg, (410, 510, 790, 570), "Feed Forward", ORANGE, FONT_TEXT)
+    rounded_box(draw, svg, (385, 1160, 815, 1238), "Norm1 -> Local Causal Attention\ncurrent chunk window", PINK, FONT_SMALL)
+    rounded_box(draw, svg, (385, 1020, 815, 1098), "Norm2 -> Memory Cross-Attention\nread previous summaries", PURPLE, FONT_SMALL)
+    rounded_box(draw, svg, (385, 860, 815, 938), "Gated Fusion\nor local-only for first chunk", BLUE, FONT_TEXT)
+    rounded_box(draw, svg, (385, 720, 815, 798), "Residual Add\nx + attention output", YELLOW, FONT_TEXT)
+    rounded_box(draw, svg, (385, 580, 815, 658), "Norm3 -> Feed Forward", ORANGE, FONT_TEXT)
+    rounded_box(draw, svg, (385, 480, 815, 540), "Residual Add\nx + FFN output", YELLOW, FONT_SMALL)
 
     arrow(draw, svg, [(600, 1298), (600, 1238)])
     arrow(draw, svg, [(600, 1160), (600, 1098)])
     arrow(draw, svg, [(600, 1020), (600, 938)])
     arrow(draw, svg, [(600, 860), (600, 798)])
     arrow(draw, svg, [(600, 720), (600, 658)])
-    arrow(draw, svg, [(600, 580), (600, 570)])
+    arrow(draw, svg, [(600, 580), (600, 540)])
 
     # Residual side arrows.
-    arrow(draw, svg, [(815, 1198), (895, 1198), (895, 1058), (815, 1058)])
-    arrow(draw, svg, [(815, 758), (895, 758), (895, 618), (815, 618)])
+    arrow(draw, svg, [(815, 1198), (895, 1198), (895, 758), (815, 758)])
+    arrow(draw, svg, [(815, 618), (895, 618), (895, 510), (815, 510)])
 
     # Memory side.
-    rounded_box(draw, svg, (60, 1010, 300, 1095), "Previous\nchunk states", GRAY, FONT_TEXT)
-    rounded_box(draw, svg, (55, 840, 305, 930), "Memory Compressor\n64 notes -> 8 notes", ORANGE, FONT_SMALL)
-    rounded_box(draw, svg, (55, 685, 305, 775), "Memory Bank\nstored summaries", BLUE, FONT_TEXT)
+    rounded_box(draw, svg, (60, 1010, 300, 1095), "Earlier chunk\nblock outputs", GRAY, FONT_SMALL)
+    rounded_box(draw, svg, (55, 840, 305, 930), "Already compressed\ninto memory tokens", ORANGE, FONT_SMALL)
+    rounded_box(draw, svg, (55, 685, 305, 775), "Layer memory bank\nprevious summaries", BLUE, FONT_SMALL)
     arrow(draw, svg, [(180, 1010), (180, 930)])
     arrow(draw, svg, [(180, 840), (180, 775)])
     arrow(draw, svg, [(305, 730), (350, 900)])
-    draw.text((48, 808), "old context", fill=INK, font=FONT_SMALL, anchor="lm")
-    svg.text(48, 815, "old context", size=18, anchor="start")
+    draw.text((48, 808), "previous chunks only", fill=INK, font=FONT_SMALL, anchor="lm")
+    svg.text(48, 815, "previous chunks only", size=18, anchor="start")
 
     # Compressor output from current block to memory bank.
-    rounded_box(draw, svg, (70, 510, 300, 600), "New memory\nfor later chunks", BLUE, FONT_SMALL)
-    arrow(draw, svg, [(385, 550), (300, 550)])
+    rounded_box(draw, svg, (70, 510, 300, 600), "Memory Compressor\ncurrent output -> summary", BLUE, FONT_SMALL)
+    arrow(draw, svg, [(385, 510), (300, 550)])
     arrow(draw, svg, [(185, 600), (185, 685)])
 
     # Top output flow.
     rounded_box(draw, svg, (395, 350, 805, 415), "Final LayerNorm", YELLOW, FONT_TEXT)
-    rounded_box(draw, svg, (430, 255, 770, 320), "Linear LM Head", BLUE, FONT_TEXT)
-    rounded_box(draw, svg, (455, 165, 745, 230), "Softmax", PURPLE, FONT_TEXT)
-    arrow(draw, svg, [(600, 510), (600, 415)])
+    rounded_box(draw, svg, (430, 255, 770, 320), "Linear LM Head\nreturns logits", BLUE, FONT_SMALL)
+    rounded_box(draw, svg, (455, 165, 745, 230), "Softmax\noutside model", PURPLE, FONT_SMALL)
+    arrow(draw, svg, [(600, 480), (600, 415)])
     arrow(draw, svg, [(600, 350), (600, 320)])
     arrow(draw, svg, [(600, 255), (600, 230)])
     arrow(draw, svg, [(600, 165), (600, 135)])
-    draw.text((600, 130), "Output probabilities", fill=INK, font=FONT_MED, anchor="ms")
-    svg.text(600, 128, "Output probabilities", size=26, bold=True)
+    draw.text((600, 130), "Token probabilities when softmax is applied", fill=INK, font=FONT_SMALL, anchor="ms")
+    svg.text(600, 128, "Token probabilities when softmax is applied", size=18, bold=True)
 
     # Explanatory notes.
     notes = [

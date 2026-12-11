@@ -1,0 +1,80 @@
+Over the last few weeks, I have been studying large language models from scratch and building a small research prototype called MosaicFormer.
+
+The idea is simple:
+
+Instead of letting every token attend to every previous token directly, MosaicFormer divides context into two parts:
+
+1. Local attention for nearby tokens, where exact detail matters.
+2. Compressed memory for older tokens, where the model keeps a smaller summary of past information.
+
+Then a gated fusion layer learns how much the model should trust the local context versus the compressed memory.
+
+In simple words:
+
+The model does not try to remember the whole past word-for-word. It keeps the nearby text clearly and stores older text in a smaller memory form.
+
+I compared MosaicFormer against a parameter-matched GPT baseline, so the comparison is not just "bigger model wins." Both models are around 14M parameters.
+
+Early WikiText-103 experiment:
+
+Fair setup:
+
+GPT baseline: 14.14M parameters
+MosaicFormer: 14.22M parameters
+Dataset: WikiText-103
+Tokenizer: GPT-2 tokenizer
+Training style: same data path, same batch size, same sampled validation method
+
+Comparable-step logged validation checks:
+
+GPT baseline at around 99k steps: 4.4017 validation loss
+GPT baseline estimated perplexity: about 81.59
+MosaicFormer around 96k-100k steps: around 4.34-4.35 validation loss
+MosaicFormer estimated perplexity at those checks: about 76.7-77.5
+
+After Colab compute refilled, I resumed MosaicFormer from checkpoint and continued it up to 112k steps. The final 100-batch validation estimate for that resumed MosaicFormer run was:
+
+MosaicFormer validation loss: 4.3948
+MosaicFormer perplexity: 81.03
+
+So the result is promising, but I am treating it carefully: MosaicFormer showed slightly better sampled validation loss at comparable steps, but I still need repeated runs, training curves, and better speed optimization before making a stronger claim.
+
+I also added a synthetic needle-recall test to check whether the model can recover information placed earlier in the context. In that controlled test, both the GPT baseline and MosaicFormer reached strong recall accuracy after enough training.
+
+What I learned:
+
+- The idea is valid as a student research prototype.
+- MosaicFormer can learn and showed slightly better sampled validation loss than the parameter-matched GPT baseline in early comparable-step checks.
+- It is currently slower than the GPT baseline, so I cannot claim it is more efficient yet.
+- Checkpoint-based training is very useful when working with limited Colab compute.
+- Research claims need fair baselines, equal training steps, no future-token leakage, and repeated runs.
+
+This project taught me a lot about:
+
+- transformer internals
+- causal masking
+- attention complexity
+- memory compression
+- gated fusion
+- fair parameter-matched baselines
+- checkpoint training on Colab
+- honest research reporting
+
+I am keeping the claims modest for now:
+
+MosaicFormer is not a proven new state-of-the-art model. It is an early student research prototype that explores compressed memory inside a small transformer.
+
+For now, I am keeping the full code, checkpoints, and raw experiment artifacts private while I finish verification and prepare a proper technical report. The project is copyright protected and currently in a pre-publication stage.
+
+Next, I plan to:
+
+- generate training curves
+- run harder memory-recall tests
+- repeat experiments with multiple seeds
+- optimize the MosaicFormer implementation
+- prepare a detailed technical report
+- release a clean model card when the results are ready
+
+This started as a learning project, but it is slowly becoming my first serious research-style experiment.
+
+#LLM #DeepLearning #Transformers #PyTorch #MachineLearning #AIResearch #StudentResearch

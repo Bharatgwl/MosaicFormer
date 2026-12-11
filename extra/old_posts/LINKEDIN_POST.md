@@ -19,12 +19,29 @@ The model does not try to remember the whole past word-for-word. It keeps the ne
 
 I compared it against a parameter-matched GPT baseline, so the comparison is not just "bigger model wins." Both models are around 14M parameters.
 
-Some early WikiText-103 results:
+Fair setup:
 
 ```text
-At around 60k training steps:
-GPT baseline validation loss: 4.6082
-MosaicFormer validation loss: 4.5874
+GPT baseline: 14.14M parameters
+MosaicFormer: 14.22M parameters
+Dataset: WikiText-103
+Tokenizer: GPT-2 tokenizer
+```
+
+Comparable-step logged validation checks:
+
+```text
+GPT baseline around 99k steps: 4.4017 validation loss
+GPT baseline estimated perplexity: about 81.59
+MosaicFormer around 96k-100k steps: around 4.34-4.35 validation loss
+MosaicFormer estimated perplexity: about 76.7-77.5
+```
+
+After Colab compute refilled, I resumed MosaicFormer from checkpoint and continued it up to 112k steps. The final 100-batch validation estimate for that resumed MosaicFormer run was:
+
+```text
+MosaicFormer validation loss: 4.3948
+MosaicFormer perplexity: 81.03
 ```
 
 I also added a synthetic needle-recall test to check whether the model can recover information placed earlier in the context. In that controlled test, both the baseline and MosaicFormer reached strong recall accuracy after enough training.
@@ -32,7 +49,7 @@ I also added a synthetic needle-recall test to check whether the model can recov
 What I learned:
 
 - The idea is valid as a student research prototype.
-- MosaicFormer can learn and can slightly improve validation loss in early experiments.
+- MosaicFormer can learn and showed slightly better sampled validation loss than the parameter-matched GPT baseline in early comparable-step checks.
 - It is currently slower than the GPT baseline, so I cannot claim it is more efficient yet.
 - The next important step is better optimization, longer fair training, harder recall tests, and repeated runs with multiple seeds.
 
@@ -73,15 +90,18 @@ The idea: combine local attention with compressed memory, then use gated fusion 
 
 I compared it with a parameter-matched GPT baseline, both around 14M parameters.
 
-Early WikiText-103 partial result:
+Early WikiText-103 comparable-step result:
 
 ```text
-At around 60k training steps:
-GPT baseline validation loss: 4.6082
-MosaicFormer validation loss: 4.5874
+GPT baseline around 99k steps: 4.4017 validation loss
+GPT baseline estimated perplexity: about 81.59
+MosaicFormer around 96k-100k steps: around 4.34-4.35 validation loss
+MosaicFormer estimated perplexity: about 76.7-77.5
 ```
 
-Important: I am not claiming this is state of the art. MosaicFormer is currently slower than the baseline, and it needs longer fair training, harder recall tests, and repeated runs.
+After resume, MosaicFormer also reached 112k steps with a final 100-batch validation estimate of 4.3948 and perplexity 81.03.
+
+Important: I am not claiming this is state of the art. MosaicFormer is currently slower than the baseline, and it needs cleaner repeated runs, harder recall tests, and optimization.
 
 The full code and checkpoints are private for now while I finish verification and prepare a proper report.
 
@@ -115,5 +135,5 @@ Before posting publicly:
 - Do not upload checkpoint files in the LinkedIn post.
 - Use the architecture diagram and selected validation-loss numbers only.
 - Say "early prototype" or "student research prototype", not "state of the art".
-- Say "partial WikiText-103 run" unless both models have completed equal-step training.
+- Say "sampled WikiText-103 validation checks" unless you have full validation results for both models.
 - Keep the GitHub repository private until the report, license, and model card are ready.

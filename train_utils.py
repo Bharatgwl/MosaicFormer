@@ -65,7 +65,7 @@ def train_model(
     start_tokens_seen=0,
     checkpoint_callback=None,
 ):
-    train_losses, val_losses, track_tokens_seen = [], [], []
+    train_losses, val_losses, track_tokens_seen, track_steps = [], [], [], []
     tokens_seen = start_tokens_seen
     global_step = start_global_step
 
@@ -102,6 +102,7 @@ def train_model(
                 train_losses.append(train_loss)
                 val_losses.append(val_loss)
                 track_tokens_seen.append(tokens_seen)
+                track_steps.append(global_step)
                 print(
                     f"Epoch {display_epoch} Step {global_step}: "
                     f"train loss {train_loss:.4f}, val loss {val_loss:.4f}"
@@ -118,6 +119,7 @@ def train_model(
                         "train_losses": train_losses,
                         "val_losses": val_losses,
                         "track_tokens_seen": track_tokens_seen,
+                        "track_steps": track_steps,
                     },
                     is_final=False,
                 )
@@ -139,6 +141,7 @@ def train_model(
                 "train_losses": train_losses,
                 "val_losses": val_losses,
                 "track_tokens_seen": track_tokens_seen,
+                "track_steps": track_steps,
                 "final_val_loss": final_val_loss,
             },
             is_final=True,
@@ -148,6 +151,7 @@ def train_model(
         "train_losses": train_losses,
         "val_losses": val_losses,
         "track_tokens_seen": track_tokens_seen,
+        "track_steps": track_steps,
         "elapsed_sec": elapsed_sec,
         "final_val_loss": final_val_loss,
         "perplexity": math.exp(final_val_loss),
