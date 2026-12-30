@@ -1,4 +1,4 @@
-"""GPT baseline used for MosaicFormer comparisons.
+"""GPT baseline used for CMAT comparisons.
 
 Copyright (c) 2026 Bharat Gusaiwal. All rights reserved.
 """
@@ -131,7 +131,7 @@ def make_baseline_config(mosaic_cfg, emb_dim=None, n_layers=None):
 
 
 def find_parameter_matched_baseline_config(mosaic_cfg, target_params, max_emb_dim=512):
-    """Find a GPT config with parameter count close to a MosaicFormer model.
+    """Find a GPT config with parameter count close to a CMAT model.
 
     This keeps context length, number of heads, and optimizer-facing settings
     fixed, then searches embedding sizes that remain divisible by n_heads.

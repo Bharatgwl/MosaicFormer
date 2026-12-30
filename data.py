@@ -1,4 +1,4 @@
-"""Datasets and synthetic recall data for MosaicFormer experiments.
+"""Datasets and synthetic recall data for CMAT experiments.
 
 Copyright (c) 2026 Bharat Gusaiwal. All rights reserved.
 """
